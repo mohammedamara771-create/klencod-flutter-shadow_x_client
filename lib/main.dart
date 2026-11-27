@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 
 void main() {
   runApp(const ShadowX());
 }
+
+const green = Color(0xFF00FF87);
+const background = Color(0xFF080C0B);
+const card = Color(0xFF111A17);
 
 class ShadowX extends StatelessWidget {
   const ShadowX({super.key});
@@ -11,12 +16,7 @@ class ShadowX extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF080C0B),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF00FF87),
-        ),
-      ),
+      theme: ThemeData.dark(),
       home: const Dashboard(),
     );
   }
@@ -31,45 +31,86 @@ class Dashboard extends StatefulWidget {
 
 class _DashboardState extends State<Dashboard> {
   bool scanning = false;
-  String status = "SYSTEM READY";
+  Map<String, String> results = {};
 
-  void startScan() async {
+  Future<void> startScan() async {
     setState(() {
       scanning = true;
-      status = "SCANNING DEVICE...";
+      results.clear();
     });
 
-    await Future.delayed(const Duration(seconds: 2));
+    try {
+      final info = await DeviceInfoPlugin().androidInfo;
+
+      results = {
+        "Manufacturer": info.manufacturer,
+        "Brand": info.brand,
+        "Model": info.model,
+        "Device": info.device,
+        "Android Version": info.version.release,
+        "SDK Version": info.version.sdkInt.toString(),
+        "Processor": info.supportedAbis.join(", "),
+        "Physical Device": info.isPhysicalDevice ? "YES" : "NO",
+      };
+    } catch (e) {
+      results = {"Error": e.toString()};
+    }
 
     setState(() {
       scanning = false;
-      status = "SCAN COMPLETED";
     });
   }
 
-  Widget menuCard(String title, IconData icon) {
+  Widget resultCard(String title, String value) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: green.withOpacity(.3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: green,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 7),
+          SelectableText(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget module(String title, IconData icon) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF111A17),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFF00FF87).withOpacity(.25),
-        ),
+        color: card,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: green.withOpacity(.2)),
       ),
       child: ListTile(
-        leading: Icon(icon, color: const Color(0xFF00FF87)),
+        leading: Icon(icon, color: green),
         title: Text(
           title,
           style: const TextStyle(
-            color: Colors.white,
             fontWeight: FontWeight.bold,
+            color: Colors.white,
           ),
-        ),
-        trailing: const Icon(
-          Icons.arrow_forward_ios,
-          size: 15,
-          color: Color(0xFF00FF87),
         ),
       ),
     );
@@ -78,17 +119,18 @@ class _DashboardState extends State<Dashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF080C0B),
+        backgroundColor: background,
+        centerTitle: true,
         title: const Text(
           "SHADOW X",
           style: TextStyle(
-            color: Color(0xFF00FF87),
+            color: green,
+            letterSpacing: 4,
             fontWeight: FontWeight.bold,
-            letterSpacing: 3,
           ),
         ),
-        centerTitle: true,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(18),
@@ -96,68 +138,95 @@ class _DashboardState extends State<Dashboard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: const Color(0xFF111A17),
+                color: card,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: const Color(0xFF00FF87),
-                ),
+                border: Border.all(color: green),
               ),
               child: Column(
                 children: [
                   const Icon(
                     Icons.security,
+                    color: green,
                     size: 65,
-                    color: Color(0xFF00FF87),
                   ),
                   const SizedBox(height: 15),
                   const Text(
-                    "ANDROID SECURITY",
+                    "ANDROID SECURITY SCANNER",
                     style: TextStyle(
-                      fontSize: 19,
+                      fontSize: 17,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 20),
                   Text(
-                    status,
-                    style: const TextStyle(
-                      color: Color(0xFF00FF87),
-                    ),
+                    scanning ? "SCANNING..." : "SYSTEM READY",
+                    style: const TextStyle(color: green),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 20),
                   ElevatedButton.icon(
                     onPressed: scanning ? null : startScan,
                     icon: const Icon(Icons.radar),
                     label: Text(
-                      scanning ? "SCANNING..." : "START SCAN",
+                      scanning ? "PLEASE WAIT" : "START SCAN",
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00FF87),
+                      backgroundColor: green,
                       foregroundColor: Colors.black,
-                      minimumSize: const Size(double.infinity, 52),
+                      minimumSize: const Size(double.infinity, 55),
                     ),
                   ),
                 ],
               ),
             ),
+
             const SizedBox(height: 25),
+
             const Text(
-              "SECURITY MODULES",
+              "DEVICE INFORMATION",
               style: TextStyle(
-                color: Color(0xFF00FF87),
-                fontSize: 16,
+                color: green,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 15),
-            menuCard("DEVICE INFORMATION", Icons.phone_android),
-            menuCard("APPLICATION ANALYSIS", Icons.apps),
-            menuCard("PERMISSIONS ANALYSIS", Icons.verified_user),
-            menuCard("NETWORK INFORMATION", Icons.wifi),
-            menuCard("SECURITY REPORTS", Icons.description),
+
+            if (results.isEmpty && !scanning)
+              const Text(
+                "Press START SCAN to inspect this device.",
+                style: TextStyle(color: Colors.white70),
+              ),
+
+            if (scanning)
+              const Center(
+                child: CircularProgressIndicator(color: green),
+              ),
+
+            ...results.entries.map(
+              (entry) => resultCard(entry.key, entry.value),
+            ),
+
+            const SizedBox(height: 20),
+
+            const Text(
+              "SECURITY MODULES",
+              style: TextStyle(
+                color: green,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            module("APPLICATION ANALYSIS", Icons.apps),
+            module("PERMISSIONS ANALYSIS", Icons.verified_user),
+            module("NETWORK INFORMATION", Icons.wifi),
+            module("SECURITY REPORTS", Icons.description),
+
           ],
         ),
       ),
